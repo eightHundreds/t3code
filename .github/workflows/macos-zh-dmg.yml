@@ -189,9 +189,14 @@ jobs:
             gh release upload "$RELEASE_TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
             gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --latest --notes-file "$RUNNER_TEMP/release-notes.md"
           else
+            if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+              release_ref_args=(--verify-tag)
+            else
+              release_ref_args=(--target "$sha")
+            fi
             gh release create "$RELEASE_TAG" "${files[@]}" \
               --repo "$GITHUB_REPOSITORY" \
-              --target "$sha" \
+              "${release_ref_args[@]}" \
               --latest \
               --title "T3 Code ${VERSION}" \
               --notes-file "$RUNNER_TEMP/release-notes.md"
