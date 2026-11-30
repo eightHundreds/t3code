@@ -17,8 +17,9 @@ vi.mock("./useAvailableSettingsSearchItems", () => ({
 }));
 vi.mock("../chat/GlobalVoiceInputIndicator", () => ({ GlobalVoiceInputIndicator: () => null }));
 
-it("shows Simplified Chinese for the settings navigation", async () => {
+it("shows Simplified Chinese for the settings navigation", async ({ onTestFinished }) => {
   initializeI18n(() => {});
+  onTestFinished(() => initializeI18n(() => {}));
   const translations = await getTranslationsSnapshot("zh");
   await using _screen = await render(
     <GTProvider locale="zh" translations={translations}>
