@@ -2,12 +2,11 @@ name: macOS 中文版安装包
 
 # 用单台 Intel macOS runner 交叉构建包含 arm64 和 x64 的 Universal DMG，并挂到 Release。
 # 没有 Apple 签名证书，下载后需要在本机放行 Gatekeeper。
-# 合并进 main 之后从 main 打包，安装包和仓库保持同一份代码。
+# 推送中文版标签后，构建该标签所指向的提交。
 on:
   push:
-    branches: [main]
-    paths:
-      - .github/workflows/macos-zh-dmg.yml
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+.zh.[0-9]+'
   workflow_dispatch:
     inputs:
       ref:
@@ -25,12 +24,12 @@ on:
           - x64
       version:
         description: 界面版本号
-        required: false
-        default: 0.1.12.zh.2
+        required: true
+        type: string
       release_tag:
         description: 上传到的 GitHub Release 标签
-        required: false
-        default: v0.1.12.zh.2
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -41,11 +40,44 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 120
     steps:
+      - name: Resolve release inputs
+        shell: bash
+        env:
+          DISPATCH_REF: ${{ inputs.ref }}
+          DISPATCH_ARCH: ${{ inputs.arch }}
+          DISPATCH_VERSION: ${{ inputs.version }}
+          DISPATCH_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            release_tag="$GITHUB_REF_NAME"
+            version="${release_tag#v}"
+            checkout_ref="$GITHUB_SHA"
+            arch=universal
+          else
+            release_tag="$DISPATCH_TAG"
+            version="$DISPATCH_VERSION"
+            checkout_ref="${DISPATCH_REF:-main}"
+            arch="${DISPATCH_ARCH:-universal}"
+          fi
+          if [[ ! "$release_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+\.zh\.[0-9]+$ || "$release_tag" != "v$version" ]]; then
+            echo "::error::Use a release tag in the form vX.Y.Z.zh.N that matches the package version."
+            exit 1
+          fi
+          if [[ "$checkout_ref" == -* ]] || ! git check-ref-format --allow-onelevel "$checkout_ref"; then
+            echo "::error::Invalid checkout ref."
+            exit 1
+          fi
+          {
+            echo "RELEASE_TAG=$release_tag"
+            echo "VERSION=$version"
+            echo "CHECKOUT_REF=$checkout_ref"
+            echo "ARCH=$arch"
+          } >> "$GITHUB_ENV"
       # checkout 的 submodule 清理会踩到 .repos 里的悬空 gitlink。
       - name: Checkout
         shell: bash
         env:
-          CHECKOUT_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.sha }}
           GIT_TERMINAL_PROMPT: "0"
         run: |
           set -euo pipefail
@@ -92,11 +124,10 @@ jobs:
         env:
           T3CODE_DESKTOP_PLATFORM: mac
           T3CODE_DESKTOP_TARGET: dmg
-          T3CODE_DESKTOP_ARCH: ${{ github.event_name == 'workflow_dispatch' && inputs.arch || 'universal' }}
-          T3CODE_DESKTOP_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || '0.1.12.zh.2' }}
           T3CODE_DESKTOP_SIGNED: "false"
         run: |
           set -euo pipefail
+          export T3CODE_DESKTOP_ARCH="$ARCH" T3CODE_DESKTOP_VERSION="$VERSION"
           for attempt in 1 2 3; do
             if node scripts/build-desktop-artifact.ts; then
               exit 0
@@ -111,9 +142,6 @@ jobs:
       - name: Upload to release
         shell: bash
         env:
-          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || 'v0.1.12.zh.2' }}
-          ARCH: ${{ github.event_name == 'workflow_dispatch' && inputs.arch || 'universal' }}
-          VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || '0.1.12.zh.2' }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
