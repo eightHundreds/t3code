@@ -6,7 +6,7 @@ name: macOS 中文版安装包
 on:
   push:
     tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+.zh.[0-9]+'
+      - "v[0-9]+.[0-9]+.[0-9]+.zh.[0-9]+"
   workflow_dispatch:
     inputs:
       ref:

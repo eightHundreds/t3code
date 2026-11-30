@@ -1,7 +1,8 @@
+import { getTranslationsSnapshot, GTProvider } from "gt-react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { __setClientSettingsForTests, getClientSettings } from "../../hooks/useSettings";
+import { initializeI18n } from "../../i18n/initializeI18n";
 import { act, render } from "../../../test/render";
 import { AppRouteModal } from "../AppRouteModal";
 import { SidebarProvider } from "../ui/sidebar";
@@ -17,11 +18,14 @@ vi.mock("./useAvailableSettingsSearchItems", () => ({
 vi.mock("../chat/GlobalVoiceInputIndicator", () => ({ GlobalVoiceInputIndicator: () => null }));
 
 it("shows Simplified Chinese for the settings navigation", async () => {
-  __setClientSettingsForTests({ ...getClientSettings(), language: "zh" });
+  initializeI18n(() => {});
+  const translations = await getTranslationsSnapshot("zh");
   await using _screen = await render(
-    <SidebarProvider defaultOpen>
-      <SettingsSidebarNav pathname="/settings/general" />
-    </SidebarProvider>,
+    <GTProvider locale="zh" translations={translations}>
+      <SidebarProvider defaultOpen>
+        <SettingsSidebarNav pathname="/settings/general" />
+      </SidebarProvider>
+    </GTProvider>,
     { router: "/settings/general" },
   );
 

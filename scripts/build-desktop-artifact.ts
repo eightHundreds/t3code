@@ -2432,13 +2432,7 @@ export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* 
     yield* fs.copyFile(builtBinaries[0]!, destinationPath);
   } else {
     yield* runCommand(
-      ChildProcess.make("xcrun", [
-        "lipo",
-        "-create",
-        ...builtBinaries,
-        "-output",
-        destinationPath,
-      ]),
+      ChildProcess.make("xcrun", ["lipo", "-create", ...builtBinaries, "-output", destinationPath]),
       {
         label: "lipo resource monitor universal binary",
         verbose: input.verbose,
@@ -2857,6 +2851,13 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     productName: resolveDesktopProductName(version),
     artifactName: desktopArtifactName(version),
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
+    // runAsNode stays on: the app starts its server, helpers and the `t3` shim by running this
+    // binary as Node, and that mode still accepts inspector flags.
+    electronFuses: {
+      enableNodeCliInspectArguments: false,
+      // Nothing signs an unsigned macOS build after the flip, which voids its ad hoc signature.
+      resetAdHocDarwinSignature: platform === "mac" && !signed,
+    },
     files: [
       ...DESKTOP_FILE_EXCLUSIONS,
       ...(platform === "mac"
@@ -2960,7 +2961,10 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
             identity: "-",
             hardenedRuntime: true,
             gatekeeperAssess: false,
-            entitlements: path.join(repoRoot, "apps/desktop/resources/entitlements.mac.adhoc.plist"),
+            entitlements: path.join(
+              repoRoot,
+              "apps/desktop/resources/entitlements.mac.adhoc.plist",
+            ),
             entitlementsInherit: path.join(
               repoRoot,
               "apps/desktop/resources/entitlements.mac.adhoc.plist",

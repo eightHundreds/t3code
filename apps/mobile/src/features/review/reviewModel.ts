@@ -642,10 +642,12 @@ export function getDefaultReviewSectionId(
   sections: ReadonlyArray<ReviewSectionItem>,
 ): string | null {
   return (
-    sections.find((section) => section.id === UNCOMMITTED_SECTION_ID) ??
-    sections.find((section) => section.id === CHANGES_SECTION_ID) ??
-    sections[0]
-  )?.id ?? null;
+    (
+      sections.find((section) => section.id === UNCOMMITTED_SECTION_ID) ??
+      sections.find((section) => section.id === CHANGES_SECTION_ID) ??
+      sections[0]
+    )?.id ?? null
+  );
 }
 
 /**
