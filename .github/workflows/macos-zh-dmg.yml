@@ -26,11 +26,11 @@ on:
       version:
         description: 界面版本号
         required: false
-        default: 0.1.11.zh.2
+        default: 0.1.12.zh.2
       release_tag:
         description: 上传到的 GitHub Release 标签
         required: false
-        default: v0.1.11.zh.2
+        default: v0.1.12.zh.2
 
 permissions:
   contents: write
@@ -38,7 +38,7 @@ permissions:
 jobs:
   dmg:
     name: 交叉构建 Universal DMG
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 120
     steps:
       # checkout 的 submodule 清理会踩到 .repos 里的悬空 gitlink。
@@ -93,7 +93,7 @@ jobs:
           T3CODE_DESKTOP_PLATFORM: mac
           T3CODE_DESKTOP_TARGET: dmg
           T3CODE_DESKTOP_ARCH: ${{ github.event_name == 'workflow_dispatch' && inputs.arch || 'universal' }}
-          T3CODE_DESKTOP_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || '0.1.11.zh.2' }}
+          T3CODE_DESKTOP_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || '0.1.12.zh.2' }}
           T3CODE_DESKTOP_SIGNED: "false"
         run: |
           set -euo pipefail
@@ -111,9 +111,9 @@ jobs:
       - name: Upload to release
         shell: bash
         env:
-          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || 'v0.1.11.zh.2' }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || 'v0.1.12.zh.2' }}
           ARCH: ${{ github.event_name == 'workflow_dispatch' && inputs.arch || 'universal' }}
-          VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || '0.1.11.zh.2' }}
+          VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || '0.1.12.zh.2' }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
