@@ -7,10 +7,10 @@ cask "t3-code-zh" do
   desc "Coding agent desktop app with a Simplified Chinese interface"
   homepage "https://github.com/eightHundreds/t3code"
 
-  app "T3 Code.app"
+  app "T3 Code (Beta).app"
 
   postflight do
     system_command "/usr/bin/xattr",
-                   args: ["-dr", "com.apple.quarantine", "#{appdir}/T3 Code.app"]
+                   args: ["-dr", "com.apple.quarantine", "#{appdir}/T3 Code (Beta).app"]
   end
 end

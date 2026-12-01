@@ -49,7 +49,7 @@ brew install --cask eightHundreds/t3code/t3-code-zh
 ```
 
 Upgrade with `brew update` followed by `brew upgrade --cask eightHundreds/t3code/t3-code-zh`.
-The Cask removes the quarantine attribute from the installed `T3 Code.app`. To adopt a manually installed copy of the same version, add `--adopt` to the install command. Each successful Universal release updates the Cask version and SHA256 automatically.
+The Cask removes the quarantine attribute from the installed `T3 Code (Beta).app`. To adopt a manually installed copy of the same version, add `--adopt` to the install command. Each successful Universal release updates the Cask version and SHA256 automatically.
 
 [Download T3 Code](https://t3.codes/download) for macOS, Windows, or Linux. You can also use a package manager:
 

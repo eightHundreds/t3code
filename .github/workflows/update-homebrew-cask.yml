@@ -93,8 +93,8 @@ jobs:
           ruby -c Casks/t3-code-zh.rb
           brew tap eightHundreds/t3code "$GITHUB_WORKSPACE"
           brew install --cask eightHundreds/t3code/t3-code-zh
-          test -d '/Applications/T3 Code.app'
-          attributes="$(/usr/bin/xattr -lr '/Applications/T3 Code.app')"
+          test -d '/Applications/T3 Code (Beta).app'
+          attributes="$(/usr/bin/xattr -lr '/Applications/T3 Code (Beta).app')"
           if [[ "$attributes" == *com.apple.quarantine:* ]]; then
             echo '::error::Installed application still has a quarantine attribute.'
             exit 1
