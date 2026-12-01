@@ -1,0 +1,114 @@
+name: 更新 Homebrew Cask
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - Casks/t3-code-zh.rb
+      - .github/workflows/update-homebrew-cask.yml
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    concurrency:
+      group: homebrew-cask-update
+      cancel-in-progress: false
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Update from the latest published release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import tempfile
+
+          repository = os.environ["GITHUB_REPOSITORY"]
+          release = json.loads(subprocess.check_output(
+              ["gh", "api", f"repos/{repository}/releases/latest"], text=True,
+          ))
+          tag = release["tag_name"]
+          if release["draft"] or release["prerelease"] or not re.fullmatch(r"v\d+\.\d+\.\d+\.zh\.\d+", tag):
+              raise SystemExit(f"Expected a published Chinese release, got {tag}")
+          version = tag[1:]
+          filename = f"T3-Code-{version}-universal.dmg"
+          asset = next((item for item in release["assets"] if item["name"] == filename), None)
+          if asset is None or asset["state"] != "uploaded":
+              raise SystemExit(f"Release {tag} has no uploaded {filename}")
+          with tempfile.TemporaryDirectory() as directory:
+              subprocess.run([
+                  "gh", "release", "download", tag, "--repo", repository,
+                  "--pattern", filename, "--dir", directory,
+              ], check=True)
+              with (Path(directory) / filename).open("rb") as installer:
+                  checksum = hashlib.file_digest(installer, "sha256").hexdigest()
+          if asset.get("digest") and asset["digest"] != f"sha256:{checksum}":
+              raise SystemExit("Downloaded DMG does not match the release asset digest")
+          cask = Path("Casks/t3-code-zh.rb")
+          content = cask.read_text()
+          for field, value in (("version", version), ("sha256", checksum)):
+              content, count = re.subn(rf'^  {field} "[^"]+"$', f'  {field} "{value}"', content, flags=re.MULTILINE)
+              if count != 1:
+                  raise SystemExit(f"Expected one {field} field in {cask}")
+          cask.write_text(content)
+          print(f"Homebrew Cask {version}, SHA256 {checksum}")
+          PY
+
+      - name: Commit Cask update
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Casks/t3-code-zh.rb
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(brew): update Chinese macOS cask"
+          fi
+
+      - name: Verify installation and quarantine removal
+        shell: bash
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_ANALYTICS: "1"
+        run: |
+          set -euo pipefail
+          ruby -c Casks/t3-code-zh.rb
+          brew tap eightHundreds/t3code "$GITHUB_WORKSPACE"
+          brew install --cask eightHundreds/t3code/t3-code-zh
+          test -d '/Applications/T3 Code.app'
+          attributes="$(/usr/bin/xattr -lr '/Applications/T3 Code.app')"
+          if [[ "$attributes" == *com.apple.quarantine:* ]]; then
+            echo '::error::Installed application still has a quarantine attribute.'
+            exit 1
+          fi
+          brew uninstall --cask eightHundreds/t3code/t3-code-zh
+
+      - name: Push Cask update
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+          done
+          exit 1
